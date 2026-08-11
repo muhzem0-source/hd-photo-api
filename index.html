@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fokus API — HD-in foto lewat satu endpoint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B0D0C;
+    --bg-raised: #121513;
+    --line: #1F2422;
+    --lime: #C4FF61;
+    --lime-dim: #8FCB3E;
+    --text: #F2F4F1;
+    --text-dim: #8B948E;
+    --mono: 'JetBrains Mono', monospace;
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--body);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 24px;}
+
+  /* NAV */
+  nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(11,13,12,0.85);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  nav .wrap{display:flex; align-items:center; justify-content:space-between; height:64px;}
+  .logo{font-family:var(--display); font-weight:700; font-size:18px; letter-spacing:-0.02em; display:flex; align-items:center; gap:8px;}
+  .logo-dot{width:9px; height:9px; background:var(--lime); border-radius:2px; display:inline-block;}
+  .nav-links{display:flex; gap:28px; font-size:14px; color:var(--text-dim);}
+  .nav-links a{transition:color .15s;}
+  .nav-links a:hover{color:var(--text);}
+  .btn-ghost{
+    border:1px solid var(--line); padding:8px 16px; border-radius:6px;
+    font-size:13px; font-family:var(--mono); color:var(--text-dim);
+  }
+
+  /* HERO */
+  header.hero{padding:72px 0 40px;}
+  .eyebrow{
+    font-family:var(--mono); font-size:12px; color:var(--lime);
+    text-transform:uppercase; letter-spacing:0.08em; margin-bottom:16px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow::before{content:''; width:16px; height:1px; background:var(--lime);}
+  h1{
+    font-family:var(--display); font-weight:600; font-size:clamp(32px,5vw,52px);
+    line-height:1.08; letter-spacing:-0.02em; max-width:720px;
+  }
+  h1 em{color:var(--lime); font-style:normal;}
+  .sub{
+    color:var(--text-dim); font-size:17px; max-width:520px; margin-top:20px;
+  }
+  .hero-cta{display:flex; gap:12px; margin-top:32px; flex-wrap:wrap;}
+  .btn-primary{
+    background:var(--lime); color:#08130A; font-family:var(--mono); font-weight:500;
+    font-size:14px; padding:12px 20px; border-radius:6px; border:none; cursor:pointer;
+    transition:transform .12s, background .12s;
+  }
+  .btn-primary:hover{background:#D4FF85; transform:translateY(-1px);}
+  .btn-secondary{
+    border:1px solid var(--line); color:var(--text); font-family:var(--mono);
+    font-size:14px; padding:12px 20px; border-radius:6px; background:transparent; cursor:pointer;
+  }
+  .btn-secondary:hover{border-color:#3a423e;}
+
+  /* SLIDER DEMO — signature element */
+  .demo-shell{margin-top:56px;}
+  .slider-frame{
+    position:relative; width:100%; aspect-ratio:16/8; border-radius:10px;
+    overflow:hidden; border:1px solid var(--line); cursor:ew-resize;
+    background:#000;
+  }
+  .slider-frame canvas{position:absolute; top:0; left:0; width:100%; height:100%; display:block;}
+  #canvasSharp{clip-path: inset(0 0 0 50%);}
+  .handle{
+    position:absolute; top:0; bottom:0; left:50%; width:2px; background:var(--lime);
+    transform:translateX(-1px); pointer-events:none;
+  }
+  .handle::after{
+    content:'↔'; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:34px; height:34px; background:var(--lime); color:#08130A; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700;
+  }
+  .tag{
+    position:absolute; top:14px; font-family:var(--mono); font-size:11px;
+    padding:4px 9px; border-radius:4px; background:rgba(0,0,0,0.55); color:var(--text-dim);
+    border:1px solid var(--line); letter-spacing:0.03em;
+  }
+  .tag-left{left:14px;}
+  .tag-right{right:14px; color:var(--lime); border-color:rgba(196,255,97,0.3);}
+  .demo-caption{
+    font-family:var(--mono); font-size:12px; color:var(--text-dim); margin-top:12px;
+    text-align:center;
+  }
+
+  /* SECTIONS */
+  section{padding:88px 0; border-top:1px solid var(--line);}
+  .section-head{margin-bottom:40px; max-width:560px;}
+  .section-num{font-family:var(--mono); font-size:12px; color:var(--lime); margin-bottom:10px;}
+  h2{font-family:var(--display); font-size:clamp(24px,3.4vw,32px); font-weight:600; letter-spacing:-0.01em;}
+  .section-sub{color:var(--text-dim); margin-top:10px; font-size:15px;}
+
+  /* TRY IT */
+  .try-box{
+    border:1px solid var(--line); border-radius:10px; background:var(--bg-raised);
+    padding:28px; display:grid; grid-template-columns:1fr 1fr; gap:24px;
+  }
+  @media(max-width:720px){.try-box{grid-template-columns:1fr;}}
+  .drop{
+    border:1.5px dashed var(--line); border-radius:8px; padding:32px 16px;
+    text-align:center; cursor:pointer; transition:border-color .15s;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+    min-height:200px;
+  }
+  .drop:hover{border-color:var(--lime-dim);}
+  .drop input{display:none;}
+  .drop-icon{font-size:22px;}
+  .drop-text{font-size:13px; color:var(--text-dim);}
+  .drop-text b{color:var(--text); font-weight:500;}
+  .result-panel{
+    display:flex; flex-direction:column; gap:12px; justify-content:center;
+    align-items:center; min-height:200px; border-radius:8px;
+    background:#000; border:1px solid var(--line); position:relative; overflow:hidden;
+  }
+  .result-panel img{width:100%; height:100%; object-fit:contain;}
+  .status-text{font-family:var(--mono); font-size:12px; color:var(--text-dim); text-align:center; padding:0 12px;}
+  .controls{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;}
+  select{
+    background:var(--bg); border:1px solid var(--line); color:var(--text);
+    font-family:var(--mono); font-size:12px; padding:8px 10px; border-radius:6px;
+  }
+
+  /* API DOCS */
+  .endpoint-card{
+    border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--bg-raised);
+  }
+  .endpoint-top{
+    display:flex; align-items:center; gap:12px; padding:16px 20px; border-bottom:1px solid var(--line);
+    font-family:var(--mono); font-size:13px; flex-wrap:wrap;
+  }
+  .method{background:var(--lime); color:#08130A; font-weight:700; padding:3px 9px; border-radius:4px; font-size:11px;}
+  .path{color:var(--text);}
+  .endpoint-body{padding:20px;}
+  .params-table{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:13px;}
+  .params-table th{text-align:left; color:var(--text-dim); font-weight:500; padding:8px 10px; border-bottom:1px solid var(--line); font-size:11px; text-transform:uppercase; letter-spacing:0.05em;}
+  .params-table td{padding:10px; border-bottom:1px solid var(--line); vertical-align:top;}
+  .params-table tr:last-child td{border-bottom:none;}
+  .param-name{color:var(--lime);}
+  .param-tag{color:var(--text-dim); font-size:11px;}
+  pre{
+    background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:16px;
+    font-family:var(--mono); font-size:12.5px; overflow-x:auto; color:#B9E38A; margin-top:16px;
+  }
+  .code-label{font-family:var(--mono); font-size:11px; color:var(--text-dim); margin-top:24px; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.05em;}
+
+  footer{border-top:1px solid var(--line); padding:32px 0; font-family:var(--mono); font-size:12px; color:var(--text-dim);}
+  footer .wrap{display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="logo"><span class="logo-dot"></span>Fokus API</div>
+    <div class="nav-links">
+      <a href="#coba">Coba Sekarang</a>
+      <a href="#docs">Dokumentasi</a>
+    </div>
+    <a class="btn-ghost" href="#docs">/api/hd-photo</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Satu endpoint · gratis · tanpa API key</div>
+    <h1>Foto buram jadi <em>tajam</em>, lewat satu request HTTP.</h1>
+    <p class="sub">Fokus API nge-upscale dan mempertajam foto secara otomatis. Kirim gambar, kelar dalam hitungan detik — nggak perlu install software editing.</p>
+    <div class="hero-cta">
+      <a href="#coba"><button class="btn-primary">Coba upload foto</button></a>
+      <a href="#docs"><button class="btn-secondary">Lihat dokumentasi</button></a>
+    </div>
+
+    <div class="demo-shell">
+      <div class="slider-frame" id="sliderFrame">
+        <canvas id="canvasBlur"></canvas>
+        <canvas id="canvasSharp"></canvas>
+        <div class="tag tag-left">SEBELUM</div>
+        <div class="tag tag-right">SESUDAH — FOKUS API</div>
+        <div class="handle" id="handle"></div>
+      </div>
+      <p class="demo-caption">geser buat bandingin — ilustrasi hasil pemrosesan, bukan foto asli</p>
+    </div>
+  </div>
+</header>
+
+<section id="coba">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-num">01 — Coba Sekarang</div>
+      <h2>Upload, proses, unduh.</h2>
+      <p class="section-sub">Jalan langsung ke endpoint <code>/api/hd-photo</code> di server ini. Kalau kamu lagi lihat file ini tanpa deploy servernya, bagian ini belum akan merespons.</p>
+    </div>
+
+    <div class="try-box">
+      <div>
+        <label class="drop" id="dropZone">
+          <div class="drop-icon">＋</div>
+          <div class="drop-text"><b>Klik buat pilih foto</b><br>atau drag & drop ke sini · JPG/PNG · maks 10MB</div>
+          <input type="file" id="fileInput" accept="image/*">
+        </label>
+        <div class="controls">
+          <select id="scaleSelect">
+            <option value="1.5">Perbesar 1.5x</option>
+            <option value="2" selected>Perbesar 2x</option>
+            <option value="3">Perbesar 3x</option>
+          </select>
+          <select id="sharpSelect">
+            <option value="low">Ketajaman rendah</option>
+            <option value="medium" selected>Ketajaman sedang</option>
+            <option value="high">Ketajaman tinggi</option>
+          </select>
+        </div>
+      </div>
+      <div class="result-panel" id="resultPanel">
+        <p class="status-text" id="statusText">Hasil bakal muncul di sini.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="docs">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-num">02 — Dokumentasi</div>
+      <h2>Endpoint HD Photo</h2>
+      <p class="section-sub">Kirim gambar via <code>multipart/form-data</code>, terima balik file JPEG yang udah diperbesar & dipertajam.</p>
+    </div>
+
+    <div class="endpoint-card">
+      <div class="endpoint-top">
+        <span class="method">POST</span>
+        <span class="path">/api/hd-photo</span>
+      </div>
+      <div class="endpoint-body">
+        <table class="params-table">
+          <tr><th>Nama</th><th>Tipe</th><th>Wajib</th><th>Keterangan</th></tr>
+          <tr><td class="param-name">image</td><td class="param-tag">file (form-data)</td><td>Ya</td><td>Foto sumber, format JPG/PNG/WEBP</td></tr>
+          <tr><td class="param-name">scale</td><td class="param-tag">query, number</td><td>Tidak</td><td>Faktor perbesaran, 1.5–4 (default 2)</td></tr>
+          <tr><td class="param-name">sharp</td><td class="param-tag">query, string</td><td>Tidak</td><td>low / medium / high (default medium)</td></tr>
+        </table>
+
+        <div class="code-label">Contoh — cURL</div>
+        <pre>curl -X POST "https://domainkamu.com/api/hd-photo?scale=2&sharp=medium" \
+  -F "image=@foto.jpg" \
+  --output hasil-hd.jpg</pre>
+
+        <div class="code-label">Contoh — JavaScript (fetch)</div>
+        <pre>const form = new FormData();
+form.append('image', fileInput.files[0]);
+
+const res = await fetch('/api/hd-photo?scale=2&sharp=medium', {
+  method: 'POST',
+  body: form
+});
+const blob = await res.blob();
+// blob siap dipakai sebagai src gambar hasil</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Fokus API — dibangun di atas Express &amp; sharp</span>
+    <span>Status: <a href="/api/status">/api/status</a></span>
+  </div>
+</footer>
+
+<script>
+// ============ SIGNATURE: before/after slider dengan gambar sintetis ============
+(function(){
+  const frame = document.getElementById('sliderFrame');
+  const cBlur = document.getElementById('canvasBlur');
+  const cSharp = document.getElementById('canvasSharp');
+  const handle = document.getElementById('handle');
+
+  function draw(ctx, w, h, sharpVersion){
+    ctx.clearRect(0,0,w,h);
+    // background gradient a la langit senja, jadi "subjek foto" generik
+    const grad = ctx.createLinearGradient(0,0,0,h);
+    grad.addColorStop(0, '#1a2b22');
+    grad.addColorStop(1, '#0b0d0c');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,w,h);
+
+    // "gunung" siluet
+    ctx.fillStyle = sharpVersion ? '#16241c' : '#182a20';
+    ctx.beginPath();
+    ctx.moveTo(0,h*0.62);
+    ctx.lineTo(w*0.18,h*0.42);
+    ctx.lineTo(w*0.34,h*0.58);
+    ctx.lineTo(w*0.5,h*0.35);
+    ctx.lineTo(w*0.68,h*0.55);
+    ctx.lineTo(w*0.86,h*0.4);
+    ctx.lineTo(w,h*0.58);
+    ctx.lineTo(w,h);
+    ctx.lineTo(0,h);
+    ctx.closePath();
+    ctx.fill();
+
+    // titik-titik tekstur buat nunjukin detail/noise
+    const dots = 90;
+    for(let i=0;i<dots;i++){
+      const x = Math.random()*w;
+      const y = h*0.4 + Math.random()*h*0.6;
+      const r = sharpVersion ? 0.8 : 1.6;
+      ctx.fillStyle = sharpVersion ? 'rgba(196,255,97,0.5)' : 'rgba(196,255,97,0.18)';
+      ctx.beginPath();
+      ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.fill();
+    }
+
+    // matahari/lingkaran terang
+    ctx.fillStyle = sharpVersion ? 'rgba(244,244,236,0.95)' : 'rgba(244,244,236,0.6)';
+    ctx.beginPath();
+    ctx.arc(w*0.72, h*0.3, sharpVersion? 14:20, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.filter = sharpVersion ? 'none' : 'blur(2.5px) brightness(0.9) saturate(0.7)';
+    if(!sharpVersion){
+      // re-draw dengan filter blur diterapkan lewat drawImage trick sederhana: overlay blur via CSS pada canvas itu sendiri
+    }
+  }
+
+  function resize(){
+    const rect = frame.getBoundingClientRect();
+    [cBlur, cSharp].forEach(c=>{
+      c.width = rect.width * devicePixelRatio;
+      c.height = rect.height * devicePixelRatio;
+    });
+    const ctxB = cBlur.getContext('2d');
+    const ctxS = cSharp.getContext('2d');
+    ctxB.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+    ctxS.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+    draw(ctxB, rect.width, rect.height, false);
+    draw(ctxS, rect.width, rect.height, true);
+  }
+  cBlur.style.filter = 'blur(3px) saturate(0.75) brightness(0.88)';
+  window.addEventListener('resize', resize);
+  resize();
+
+  let dragging = false;
+  function setPos(clientX){
+    const rect = frame.getBoundingClientRect();
+    let pct = ((clientX - rect.left) / rect.width) * 100;
+    pct = Math.min(100, Math.max(0, pct));
+    cSharp.style.clipPath = `inset(0 0 0 ${pct}%)`;
+    handle.style.left = pct + '%';
+  }
+  frame.addEventListener('mousedown', e=>{dragging=true; setPos(e.clientX);});
+  window.addEventListener('mousemove', e=>{if(dragging) setPos(e.clientX);});
+  window.addEventListener('mouseup', ()=>dragging=false);
+  frame.addEventListener('touchstart', e=>setPos(e.touches[0].clientX));
+  frame.addEventListener('touchmove', e=>setPos(e.touches[0].clientX));
+})();
+
+// ============ TRY IT: upload -> POST /api/hd-photo ============
+(function(){
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const resultPanel = document.getElementById('resultPanel');
+  const statusText = document.getElementById('statusText');
+  const scaleSelect = document.getElementById('scaleSelect');
+  const sharpSelect = document.getElementById('sharpSelect');
+
+  fileInput.addEventListener('change', handleFile);
+  dropZone.addEventListener('dragover', e=>e.preventDefault());
+  dropZone.addEventListener('drop', e=>{
+    e.preventDefault();
+    if(e.dataTransfer.files[0]){
+      fileInput.files = e.dataTransfer.files;
+      handleFile();
+    }
+  });
+
+  async function handleFile(){
+    const file = fileInput.files[0];
+    if(!file) return;
+    statusText.textContent = 'Memproses...';
+    resultPanel.innerHTML = '';
+    resultPanel.appendChild(statusText);
+
+    const form = new FormData();
+    form.append('image', file);
+    const scale = scaleSelect.value;
+    const sharp = sharpSelect.value;
+
+    try{
+      const res = await fetch(`/api/hd-photo?scale=${scale}&sharp=${sharp}`, {
+        method: 'POST',
+        body: form
+      });
+      if(!res.ok){
+        const err = await res.json().catch(()=>({error:'Server error'}));
+        throw new Error(err.error || 'Gagal memproses.');
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      resultPanel.innerHTML = `<img src="${url}" alt="Hasil HD">`;
+    }catch(err){
+      statusText.textContent = 'Belum bisa terhubung ke endpoint API (' + err.message + '). Pastikan server ini sudah di-deploy.';
+      resultPanel.innerHTML = '';
+      resultPanel.appendChild(statusText);
+    }
+  }
+})();
+</script>
+
+</body>
+</html>
